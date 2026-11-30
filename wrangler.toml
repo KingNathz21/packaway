@@ -2,10 +2,7 @@ name = "packaway"
 compatibility_date = "2026-11-01"
 pages_build_output_dir = "."
 
-# Create a D1 database with:
-# npx wrangler d1 create packaway-db
-# Replace the placeholder below with the returned database_id.
 [[d1_databases]]
 binding = "DB"
 database_name = "packaway-db"
-database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+database_id = "fd31ba73-213c-4af9-a58b-15a3c2e4d40b"
