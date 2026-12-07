@@ -1,0 +1,17 @@
+{
+  "name": "PackAway — Holiday Packing",
+  "short_name": "PackAway",
+  "description": "Your private holiday packing lists",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f6f7fb",
+  "theme_color": "#497bf0",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
