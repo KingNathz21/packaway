@@ -50,9 +50,10 @@ return fail("Not found.",404);
 }
 export default { async fetch(request,env) {
  const origin=request.headers.get("Origin");
- const allowed="https://kingnathz21.github.io";
- const headers={"Access-Control-Allow-Origin":allowed,"Access-Control-Allow-Methods":"GET,POST,PATCH,DELETE,OPTIONS","Access-Control-Allow-Headers":"Authorization,Content-Type","Vary":"Origin"};
- if(origin && origin!==allowed)return new Response("Forbidden origin",{status:403});
+ const allowed=new Set(["https://kingnathz21.github.io","https://packaway.nmorris210509.workers.dev","https://headless-vooyhklegyk-nmorris210509-140d.wix-site-host.com"]);
+ if(origin&&!allowed.has(origin))return new Response("Forbidden origin",{status:403,headers:{"Vary":"Origin"}});
+ const headers={"Access-Control-Allow-Methods":"GET,POST,PATCH,DELETE,OPTIONS","Access-Control-Allow-Headers":"Authorization,Content-Type","Vary":"Origin"};
+ if(origin)headers["Access-Control-Allow-Origin"]=origin;
  if(request.method==="OPTIONS")return new Response(null,{status:204,headers});
  if(!new URL(request.url).pathname.startsWith("/api/"))return new Response("PackAway API",{headers});
  const response=await onRequest({request,env});
