@@ -21,6 +21,27 @@ const url=new URL(request.url),path=url.pathname.replace(/^\/api\/?/,"").split("
 if(method==="OPTIONS")return new Response(null,{status:204,headers:{Allow:"GET,POST,PATCH,DELETE,OPTIONS"}});
 const user=await identity(request,env);
 if(path[0]==="me"&&path.length===1&&method==="GET")return json({uid:user.uid,role:user.role});
+if(path[0]==="extras"){
+ const scope=path[1];if(!scope)return fail("Choose a scope.");
+ if(scope!=="account")await tripAccess(env.DB,scope,user);
+ const allowed=scope==="account"?["wardrobe","template","settings"]:["flight","hotel","limit","return"];
+ if(path.length===2&&method==="GET"){const r=await env.DB.prepare("SELECT kind,entry_key,data FROM packaway_extras WHERE owner_uid=? AND scope_key=? ORDER BY entry_key").bind(user.uid,scope).all();return json({entries:(r.results||[]).map(x=>({kind:x.kind,key:x.entry_key,value:JSON.parse(x.data)}))})}
+ if(path.length===4&&["PATCH","DELETE"].includes(method)){
+  const kind=path[2],key=path[3];if(!allowed.includes(kind)||!(/^[a-zA-Z0-9_-]{1,64}$/.test(key)))return fail("Invalid travel entry.");
+  if(method==="DELETE"){await env.DB.prepare("DELETE FROM packaway_extras WHERE owner_uid=? AND scope_key=? AND kind=? AND entry_key=?").bind(user.uid,scope,kind,key).run();return json({ok:true})}
+  const b=await parse(request);if(!b||typeof b!=="object"||Array.isArray(b))return fail("Invalid entry.");let v;
+  if(kind==="flight"){v={name:text(b.name,100),route:text(b.route,150),date:text(b.date,10),time:text(b.time,5),terminal:text(b.terminal,50),notes:text(b.notes,600)};if(!v.name||!isDate(v.date)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(v.time))return fail("Enter flight, date and local departure time.");}
+  if(kind==="hotel"){v={name:text(b.name,100),address:text(b.address,250),checkin:text(b.checkin,10),checkout:text(b.checkout,10),notes:text(b.notes,600)};if(!v.name||!isDate(v.checkin)||!isDate(v.checkout)||v.checkout<v.checkin)return fail("Enter hotel and valid check-in/check-out dates.");}
+  if(kind==="limit"){const amount=Number(b.amount);if(!Number.isFinite(amount)||amount<0||amount>1000000)return fail("Enter a valid GBP limit.");v={amount:Math.round(amount*100)/100};}
+  if(kind==="return")v={checked:b.checked===true};
+  if(kind==="wardrobe"){v={name:text(b.name,120),category:text(b.category,40),photo:text(b.photo,100000)};if(!v.name||!["Clothing","Accessories"].includes(v.category))return fail("Enter a garment name and category.");if(v.photo&&!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v.photo))return fail("Invalid photo.");}
+  if(kind==="template"){v={name:text(b.name,100),items:Array.isArray(b.items)?b.items.slice(0,30).map(i=>({name:text(i?.name,120),category:text(i?.category,40)})):[]};if(!v.name||!v.items.length||v.items.some(i=>!i.name||!categories.includes(i.category)))return fail("Enter a name and 1 to 30 valid items.");}
+  if(kind==="settings"){v={theme:["light","dark","system"].includes(b.theme)?b.theme:"system",units:b.units==="f"?"f":"c",nickname:text(b.nickname,60),reminderDays:[1,3,7,14].includes(Number(b.reminderDays))?Number(b.reminderDays):7};}
+  await env.DB.prepare("INSERT INTO packaway_extras(owner_uid,scope_key,kind,entry_key,data) VALUES(?,?,?,?,?) ON CONFLICT(owner_uid,scope_key,kind,entry_key) DO UPDATE SET data=excluded.data,updated_at=CURRENT_TIMESTAMP").bind(user.uid,scope,kind,key,JSON.stringify(v)).run();return json({ok:true})
+ }
+ return fail("Not found.",404)
+}
+
 if(path.join("/")==="admin/summary"&&method==="GET"){requireAdmin(user);const counts=await env.DB.prepare("SELECT COUNT(CASE WHEN role='admin' THEN 1 END) AS admins,COUNT(CASE WHEN role='member' THEN 1 END) AS members FROM packaway_users WHERE active=1").first();return json(counts)}
 if(path[0]==="trips"&&path.length===1){
  if(method==="GET"){const result=await env.DB.prepare("SELECT id,name,destination,departure,return_date,created_at FROM packaway_trips ORDER BY departure ASC").all();return json({trips:result.results||[]})}
