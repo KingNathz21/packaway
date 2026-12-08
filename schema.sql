@@ -29,3 +29,23 @@ CREATE TABLE IF NOT EXISTS packaway_items (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS packaway_items_lookup ON packaway_items(trip_id,scope,owner_uid);
+
+CREATE TABLE IF NOT EXISTS packaway_planner (
+ trip_id TEXT NOT NULL REFERENCES packaway_trips(id) ON DELETE CASCADE,
+ owner_uid TEXT NOT NULL REFERENCES packaway_users(uid),
+ kind TEXT NOT NULL CHECK(kind IN ('day','bag','essential','budget')),
+ entry_key TEXT NOT NULL,
+ data TEXT NOT NULL,
+ updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ PRIMARY KEY(trip_id,owner_uid,kind,entry_key)
+);
+
+CREATE TABLE IF NOT EXISTS packaway_extras (
+ owner_uid TEXT NOT NULL REFERENCES packaway_users(uid),
+ scope_key TEXT NOT NULL,
+ kind TEXT NOT NULL CHECK(kind IN ('flight','hotel','limit','return','wardrobe','template','settings')),
+ entry_key TEXT NOT NULL,
+ data TEXT NOT NULL,
+ updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ PRIMARY KEY(owner_uid,scope_key,kind,entry_key)
+);
